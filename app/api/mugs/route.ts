@@ -37,7 +37,6 @@ export async function POST(request:Request){
    const manifest=await store('media').get('files/'+url.slice(11),{type:'json'}) as {type?:string}|null;
    if(!manifest?.type?.startsWith('video/'))return fail('Vídeo não encontrado. Envie novamente.');
   }
-  if(m.active&&(!m.regularVideo||!m.personalizedVideo))return fail('Envie os dois vídeos antes de publicar.');
   models.push({id,color1:m.color1.trim(),color2:m.color2.trim(),regularVideo:m.regularVideo,personalizedVideo:m.personalizedVideo,active:m.active,regularPrice:Math.round(m.regularPrice*100)/100,personalizedPrice:Math.round(m.personalizedPrice*100)/100});
  }
  await store('mug-landings').setJSON(t.slug,{slug:t.slug,name:t.name.trim(),crest:t.crest||"",models});
