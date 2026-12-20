@@ -6,11 +6,11 @@
 
 .videoPlaceholder{display:flex;align-items:center;justify-content:center;width:100%;aspect-ratio:4/5;background:#1b1b1b;color:#fff;font-size:17px;font-weight:700;border:0;cursor:pointer;min-height:160px}.page{min-height:100vh;min-height:100dvh}@media(max-width:650px){.videoPlaceholder{max-height:65vh;max-height:65dvh}}
 
-.product{background:#fff;color:#101010;border-color:#fff;padding:14px;gap:0 24px;grid-template-rows:1fr 1fr;margin-bottom:32px}
+.product{background:#e7ecf2;color:#101010;border-color:#cbd5e1;padding:14px;gap:0 24px;grid-template-rows:1fr 1fr;margin-bottom:32px}
 .traditional{background:#fff;color:#101010;border-color:#fff}
 .product>div:first-of-type{grid-column:1;grid-row:1/3}
 .product .video,.product .videoPlaceholder{border-radius:12px}
-.product .video,.product .videoPlaceholder{background:#fff;color:#111}
+.product .video,.product .videoPlaceholder{background:#e7ecf2;color:#111}
 .product .buy{background:#101010;color:#fff}
 .product .copy p,.product .note{color:#444}
 .offer{grid-column:2;align-self:end;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:6px 12px;padding:10px 12px 0 0}
