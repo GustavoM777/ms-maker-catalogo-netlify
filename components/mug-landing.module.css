@@ -64,3 +64,10 @@
 
 .product .copy strong{display:block;color:#00734d;font-weight:800;font-size:clamp(36px,5vw,42px);font-variant-numeric:tabular-nums;letter-spacing:-.035em;line-height:1.15;margin:10px 0 18px}
 @media(max-width:650px){.product .copy strong{text-align:center;margin:10px 0 15px}.offer{justify-content:center}.offer h3{font-size:20px}}
+
+.footerChooser{border-top:1px solid #2b405b;padding:32px 0 0;scroll-margin-top:20px}
+.footerTitle{max-width:640px;font-size:clamp(44px,8vw,80px);font-weight:900;letter-spacing:-.045em;line-height:1.03;margin:0 0 32px}
+.footerTitle span{color:var(--gold)}
+.footerPrompt{font-size:clamp(20px,4vw,28px);line-height:1.2;letter-spacing:-.03em;margin:10px 0 20px}
+@media(max-width:650px){.footerChooser{padding-top:26px}.footerTitle{font-size:clamp(38px,10vw,52px);margin:0 0 18px}}
+@media(max-width:550px){.footerPrompt{margin:8px 0 18px}}
