@@ -5,11 +5,19 @@ import styles from './mug-landing.module.css';
 const money=(n:number)=>n.toLocaleString('pt-BR',{style:'currency',currency:'BRL'});
 function ProductVideo({src,label,light=false}:{src:string;label:string;light?:boolean}){
  const ref=useRef<HTMLVideoElement>(null),frame=useRef<HTMLDivElement>(null);
+ const pausedByUser=useRef(false);
+ const [playing,setPlaying]=useState(false);
+ const toggle=()=>{
+  const video=ref.current;
+  if(!video)return;
+  pausedByUser.current=!video.paused;
+  if(pausedByUser.current)video.pause();
+  else {video.muted=true;void video.play().catch(()=>setPlaying(false));}
+ };
  const [loaded,setLoaded]=useState(false),[failed,setFailed]=useState(false),[auto,setAuto]=useState(false);
  useEffect(()=>{
   if(light)return;
-  const reduce=typeof window.matchMedia==='function'&&window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  setAuto(!reduce);
+  setAuto(true);
   const el=frame.current;if(!el)return;
   const check=()=>{const r=el.getBoundingClientRect();if(r.bottom>0&&r.top<window.innerHeight+320)setLoaded(true);};
   check();
@@ -26,24 +34,29 @@ function ProductVideo({src,label,light=false}:{src:string;label:string;light?:bo
   v.setAttribute('muted','');
   v.setAttribute('webkit-playsinline','');
   v.autoplay=auto;
-  let started=false, suspended=false, active=true;
+  v.loop=true;
+  let active=true, pending=false, timer=0;
   const visible=()=>{
    const r=v.getBoundingClientRect();
    return !document.hidden && r.bottom>0 && r.top<window.innerHeight;
   };
-  const playing=()=>{started=true;suspended=false;};
   const sync=()=>{
-   if(!visible()){
-    if(!v.paused){suspended=true;v.pause();}
-    return;
-   }
-   if(!auto||!v.paused||(started&&!suspended))return;
-   void Promise.resolve(v.play()).catch((err)=>{
-    if(active && err?.name==='NotAllowedError')v.controls=true;
-   });
+   if(!active)return;
+   if(!visible()||pausedByUser.current){if(!v.paused)v.pause();return;}
+   if(!auto||pending||v.error)return;
+   if(v.ended || (v.paused && v.duration>0 && v.currentTime>=v.duration-0.04))v.currentTime=0;
+   if(!v.paused)return;
+   pending=true;
+   v.muted=true;
+   void Promise.resolve(v.play()).catch(()=>{if(active)setPlaying(false);}).finally(()=>{pending=false;});
   };
-  const gesture=(event:Event)=>{if(event.target!==v&&!started)sync();};
-  v.addEventListener('playing',playing);
+  const resume=()=>{
+   window.clearTimeout(timer);
+   if(!pausedByUser.current && visible())timer=window.setTimeout(sync,100);
+  };
+  const gesture=(event:Event)=>{if(!frame.current?.contains(event.target as Node))sync();};
+  v.addEventListener('ended',resume);
+  v.addEventListener('pause',resume);
   v.addEventListener('loadeddata',sync);
   v.addEventListener('canplay',sync);
   document.addEventListener('visibilitychange',sync);
@@ -53,14 +66,16 @@ function ProductVideo({src,label,light=false}:{src:string;label:string;light?:bo
   const observer=typeof IntersectionObserver==='undefined'?null:new IntersectionObserver(sync,{threshold:[0,0.1,0.5]});
   observer?.observe(v);
   if(!observer)window.addEventListener('scroll',sync,{passive:true});
-  v.src=src.split('#')[0]+'#t=0.1';
+  v.src=src;
   v.load();
   sync();
   return ()=>{
    active=false;
    observer?.disconnect();
    window.removeEventListener('scroll',sync);
-   v.removeEventListener('playing',playing);
+   window.clearTimeout(timer);
+   v.removeEventListener('ended',resume);
+   v.removeEventListener('pause',resume);
    v.removeEventListener('loadeddata',sync);
    v.removeEventListener('canplay',sync);
    document.removeEventListener('visibilitychange',sync);
@@ -69,7 +84,7 @@ function ProductVideo({src,label,light=false}:{src:string;label:string;light?:bo
    document.removeEventListener('click',gesture);
   };
  },[loaded,auto,light,src]);
- return <div ref={frame}>{loaded?<video ref={ref} className={styles.video} autoPlay={auto} muted loop controls playsInline preload={auto?"auto":"metadata"} aria-label={label} onError={()=>setFailed(true)}/>:<button type="button" className={styles.videoPlaceholder} onClick={()=>{setAuto(true);setLoaded(true);}}>▶ Ver vídeo</button>}{failed&&<p className={styles.note} style={{padding:'12px'}}>Não foi possível reproduzir o vídeo neste navegador. <a href={src} target="_blank" rel="noopener noreferrer" style={{textDecoration:'underline'}}>Abrir vídeo</a></p>}</div>;
+ return <div ref={frame} style={{position:"relative"}}>{loaded?<><video ref={ref} className={styles.video} autoPlay={auto} muted loop playsInline onPlaying={()=>setPlaying(true)} onPause={()=>setPlaying(false)} onEnded={()=>setPlaying(false)} onClick={toggle} preload={auto?"auto":"metadata"} aria-label={label} onError={()=>setFailed(true)}/><button type="button" onClick={toggle} aria-label={(playing?'Pausar ':'Reproduzir ')+label} style={{position:'absolute',right:12,bottom:12,border:0,borderRadius:24,background:'rgba(0,0,0,.7)',color:'white',minWidth:44,height:44,padding:'0 14px',cursor:'pointer'}}>{playing?'Ⅱ':'▶ Reproduzir'}</button></>:<button type="button" className={styles.videoPlaceholder} onClick={()=>{setAuto(true);setLoaded(true);}}>▶ Ver vídeo</button>}{failed&&<p className={styles.note} style={{padding:'12px'}}>Não foi possível reproduzir o vídeo neste navegador. <a href={src} target="_blank" rel="noopener noreferrer" style={{textDecoration:'underline'}}>Abrir vídeo</a></p>}</div>;
 }
 export default function MugLanding({initialSlug,initialTeams=null,light=false}:{initialSlug?:string;initialTeams?:MugTeam[]|null;light?:boolean}){
  const [teams,setTeams]=useState<MugTeam[]|null>(initialTeams),[error,setError]=useState(false),[name,setName]=useState(''),[selected,setSelected]=useState<ModelNumber|null>(null);
