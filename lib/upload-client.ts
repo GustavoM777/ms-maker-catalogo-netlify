@@ -1,5 +1,5 @@
 // Keep every request below serverless request limits, including 50 MB videos.
-export async function uploadMedia(file:Blob,password:string,kind:'image'|'video'){
+export async function uploadMedia(file:Blob,password:string,kind:'image'|'video'|'gif'){
  const headers={authorization:'Bearer '+password,'Content-Type':'application/json'};
  const start=await fetch('/api/upload',{method:'POST',headers,body:JSON.stringify({action:'start',type:file.type,size:file.size,kind})});
  const session=await start.json();

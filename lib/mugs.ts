@@ -8,6 +8,8 @@ export function blankTeam(name='',slug=''):MugTeam{return {name,slug,models:mode
 export const initialMugTeams=['Flamengo','Vasco','Botafogo','Fluminense'].map(name=>blankTeam(name,name.toLowerCase()));
 export function mugSlug(name:string){return name.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().trim().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');}
 export function modelColors(m:MugModel){return [m.color1,m.color2].map(s=>s.trim()).filter(Boolean).join(' com ');}
+// The existing media fields also accept GIF URLs, keeping older video records compatible.
+export function isMugGif(url:string){return url.startsWith('/api/image/');}
 export function isPublished(m:MugModel){return m.active;}
 type StoredTeam={crest?:string;slug:string;name:string;models?:Partial<MugModel>[]} & Partial<Omit<MugModel,'id'>>;
 export function normalizeTeam(t:StoredTeam):MugTeam{

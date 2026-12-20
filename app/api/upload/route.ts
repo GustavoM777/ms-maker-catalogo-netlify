@@ -10,8 +10,8 @@ export async function POST(request:Request){
  const data=await request.json();const media=store('media');
  if(data.action==='start'){
   const {size,type,kind}=data;
-  const types=kind==='video'?['video/mp4','video/webm','video/quicktime']:['image/jpeg','image/png','image/webp'];
-  if(!['image','video'].includes(kind)||!types.includes(type)||!Number.isSafeInteger(size)||size<1||size>(kind==='video'?50:5)*1024*1024)return error('Use fotos até 5 MB ou vídeos MP4, WebM ou MOV até 50 MB.');
+  const types=kind==='video'?['video/mp4','video/webm','video/quicktime']:kind==='gif'?['image/gif']:['image/jpeg','image/png','image/webp'];
+  if(!['image','video','gif'].includes(kind)||!types.includes(type)||!Number.isSafeInteger(size)||size<1||size>(kind==='video'?50:5)*1024*1024)return error('Use fotos ou GIFs até 5 MB ou vídeos MP4, WebM ou MOV até 50 MB.');
   const id=crypto.randomUUID(),chunks=Math.ceil(size/CHUNK_SIZE);
   await media.setJSON('pending/'+id,{size,type,chunks,chunkSize:CHUNK_SIZE});return Response.json({id,chunks,chunkSize:CHUNK_SIZE});
  }
