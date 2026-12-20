@@ -11,22 +11,65 @@ function ProductVideo({src,label,light=false}:{src:string;label:string;light?:bo
   const reduce=typeof window.matchMedia==='function'&&window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   setAuto(!reduce);
   const el=frame.current;if(!el)return;
-  const check=()=>{const r=el.getBoundingClientRect();if(r.bottom>0&&r.top<window.innerHeight+120)setLoaded(true);};
+  const check=()=>{const r=el.getBoundingClientRect();if(r.bottom>0&&r.top<window.innerHeight+320)setLoaded(true);};
   check();
   if(typeof IntersectionObserver==='undefined'){window.addEventListener('scroll',check,{passive:true});return()=>window.removeEventListener('scroll',check);}
-  const observer=new IntersectionObserver(([entry])=>{if(entry.isIntersecting){setLoaded(true);observer.disconnect();}},{rootMargin:'120px 0px',threshold:0});
+  const observer=new IntersectionObserver(([entry])=>{if(entry.isIntersecting){setLoaded(true);observer.disconnect();}},{rootMargin:'320px 0px',threshold:0});
   observer.observe(el);return()=>observer.disconnect();
  },[light]);
  useEffect(()=>{
-  const video=ref.current;if(!video||!auto||!loaded)return;
-  video.muted=true;video.defaultMuted=true;
-  const start=(visible:boolean)=>{if(visible&&document.visibilityState==='visible'){if(video.paused)void Promise.resolve(video.play()).catch(()=>{});}else video.pause();};
-  const r=video.getBoundingClientRect();start(r.bottom>0&&r.top<window.innerHeight);
-  if(typeof IntersectionObserver==='undefined')return;
-  const observer=new IntersectionObserver(([entry])=>start(entry.isIntersecting),{threshold:0});
-  observer.observe(video);return()=>observer.disconnect();
+  const v=ref.current;
+  if(!v||!loaded)return;
+  v.defaultMuted=true;
+  v.muted=true;
+  v.playsInline=true;
+  v.setAttribute('muted','');
+  v.setAttribute('webkit-playsinline','');
+  v.autoplay=auto;
+  let started=false, suspended=false, active=true;
+  const visible=()=>{
+   const r=v.getBoundingClientRect();
+   return !document.hidden && r.bottom>0 && r.top<window.innerHeight;
+  };
+  const playing=()=>{started=true;suspended=false;};
+  const sync=()=>{
+   if(!visible()){
+    if(!v.paused){suspended=true;v.pause();}
+    return;
+   }
+   if(!auto||!v.paused||(started&&!suspended))return;
+   void Promise.resolve(v.play()).catch((err)=>{
+    if(active && err?.name==='NotAllowedError')v.controls=true;
+   });
+  };
+  const gesture=(event:Event)=>{if(event.target!==v&&!started)sync();};
+  v.addEventListener('playing',playing);
+  v.addEventListener('loadeddata',sync);
+  v.addEventListener('canplay',sync);
+  document.addEventListener('visibilitychange',sync);
+  window.addEventListener('pageshow',sync);
+  document.addEventListener('touchend',gesture,{passive:true});
+  document.addEventListener('click',gesture);
+  const observer=typeof IntersectionObserver==='undefined'?null:new IntersectionObserver(sync,{threshold:[0,0.1,0.5]});
+  observer?.observe(v);
+  if(!observer)window.addEventListener('scroll',sync,{passive:true});
+  v.src=src.split('#')[0]+'#t=0.1';
+  v.load();
+  sync();
+  return ()=>{
+   active=false;
+   observer?.disconnect();
+   window.removeEventListener('scroll',sync);
+   v.removeEventListener('playing',playing);
+   v.removeEventListener('loadeddata',sync);
+   v.removeEventListener('canplay',sync);
+   document.removeEventListener('visibilitychange',sync);
+   window.removeEventListener('pageshow',sync);
+   document.removeEventListener('touchend',gesture);
+   document.removeEventListener('click',gesture);
+  };
  },[loaded,auto,light,src]);
- return <div ref={frame}>{loaded?<video ref={ref} className={styles.video} src={src} autoPlay={auto} muted loop controls playsInline preload="metadata" aria-label={label} onError={()=>setFailed(true)}/>:<button type="button" className={styles.videoPlaceholder} onClick={()=>{setAuto(true);setLoaded(true);}}>▶ Ver vídeo</button>}{failed&&<p className={styles.note} style={{padding:'12px'}}>Não foi possível reproduzir o vídeo neste navegador. <a href={src} target="_blank" rel="noopener noreferrer" style={{textDecoration:'underline'}}>Abrir vídeo</a></p>}</div>;
+ return <div ref={frame}>{loaded?<video ref={ref} className={styles.video} autoPlay={auto} muted loop controls playsInline preload={auto?"auto":"metadata"} aria-label={label} onError={()=>setFailed(true)}/>:<button type="button" className={styles.videoPlaceholder} onClick={()=>{setAuto(true);setLoaded(true);}}>▶ Ver vídeo</button>}{failed&&<p className={styles.note} style={{padding:'12px'}}>Não foi possível reproduzir o vídeo neste navegador. <a href={src} target="_blank" rel="noopener noreferrer" style={{textDecoration:'underline'}}>Abrir vídeo</a></p>}</div>;
 }
 export default function MugLanding({initialSlug,initialTeams=null,light=false}:{initialSlug?:string;initialTeams?:MugTeam[]|null;light?:boolean}){
  const [teams,setTeams]=useState<MugTeam[]|null>(initialTeams),[error,setError]=useState(false),[name,setName]=useState(''),[selected,setSelected]=useState<ModelNumber|null>(null);
