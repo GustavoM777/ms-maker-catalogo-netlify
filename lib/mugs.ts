@@ -1,4 +1,20 @@
-export type MugTeam = {slug:string; name:string; regularVideo:string; personalizedVideo:string; active:boolean; regularPrice:number; personalizedPrice:number}; 
 export const mugPrices={regular:80,personalized:90};
-export const initialMugTeams:MugTeam[]=['Flamengo','Vasco','Botafogo','Fluminense'].map(name=>({slug:name.toLowerCase(),name,regularVideo:'',personalizedVideo:'',active:false,regularPrice:mugPrices.regular,personalizedPrice:mugPrices.personalized}));
+export const modelNumbers=[1,2,3] as const;
+export type ModelNumber=typeof modelNumbers[number];
+export type MugModel={id:ModelNumber;color1:string;color2:string;regularVideo:string;personalizedVideo:string;active:boolean;regularPrice:number;personalizedPrice:number};
+export type MugTeam={slug:string;name:string;models:MugModel[]};
+export function blankModel(id:ModelNumber):MugModel{return {id,color1:'',color2:'',regularVideo:'',personalizedVideo:'',active:false,regularPrice:mugPrices.regular,personalizedPrice:mugPrices.personalized};}
+export function blankTeam(name='',slug=''):MugTeam{return {name,slug,models:modelNumbers.map(blankModel)};}
+export const initialMugTeams=['Flamengo','Vasco','Botafogo','Fluminense'].map(name=>blankTeam(name,name.toLowerCase()));
 export function mugSlug(name:string){return name.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().trim().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');}
+export function modelColors(m:MugModel){return [m.color1,m.color2].map(s=>s.trim()).filter(Boolean).join(' com ');}
+export function isPublished(m:MugModel){return m.active&&!!m.regularVideo&&!!m.personalizedVideo;}
+type StoredTeam={slug:string;name:string;models?:Partial<MugModel>[]} & Partial<Omit<MugModel,'id'>>;
+export function normalizeTeam(t:StoredTeam):MugTeam{
+ const models=modelNumbers.map(id=>{
+  const stored=Array.isArray(t.models)?t.models.find(m=>m.id===id):(id===1?t:undefined);
+  const fallback=blankModel(id);
+  return {...fallback,id,color1:stored?.color1??'',color2:stored?.color2??'',regularVideo:stored?.regularVideo??'',personalizedVideo:stored?.personalizedVideo??'',regularPrice:stored?.regularPrice??fallback.regularPrice,personalizedPrice:stored?.personalizedPrice??fallback.personalizedPrice,active:stored?.active===true};
+ });
+ return {slug:t.slug,name:t.name,models};
+}
