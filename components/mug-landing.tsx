@@ -5,8 +5,22 @@ import styles from './mug-landing.module.css';
 const money=(n:number)=>n.toLocaleString('pt-BR',{style:'currency',currency:'BRL'});
 function ProductVideo({src,label}:{src:string;label:string}){
  const ref=useRef<HTMLVideoElement>(null);const [failed,setFailed]=useState(false);
- useEffect(()=>{const video=ref.current;if(!video||!('IntersectionObserver' in window))return;const observer=new IntersectionObserver(([entry])=>{if(entry.isIntersecting&&!window.matchMedia('(prefers-reduced-motion: reduce)').matches){video.play().catch(()=>{});}else{video.pause();}},{threshold:.6});observer.observe(video);return()=>observer.disconnect();},[src]);
- return <div><video key={src} ref={ref} className={styles.video} src={src} muted loop controls playsInline preload="metadata" aria-label={label} onError={()=>setFailed(true)}/>{failed&&<p className={styles.note} style={{padding:'12px'}}>Não foi possível reproduzir o vídeo neste navegador. <a href={src} target="_blank" rel="noopener noreferrer" style={{textDecoration:'underline'}}>Abrir vídeo</a></p>}</div>;
+ const auto=typeof window==='undefined'||!window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+ useEffect(()=>{
+  const video=ref.current;if(!video||!auto)return;
+  video.muted=true;video.defaultMuted=true;video.playsInline=true;
+  let visible=false;
+  const start=()=>{if(visible&&document.visibilityState==='visible'&&video.paused){video.muted=true;void video.play().catch(()=>{});}};
+  const update=(inView:boolean)=>{visible=inView;if(visible)start();else video.pause();};
+  const initial=video.getBoundingClientRect();update(initial.bottom>0&&initial.top<window.innerHeight);
+  const observer=typeof IntersectionObserver==='undefined'?null:new IntersectionObserver(([entry])=>update(entry.isIntersecting&&entry.intersectionRatio>0),{threshold:[0,.1]});
+  observer?.observe(video);
+  video.addEventListener('loadeddata',start);
+  const visibility=()=>{if(document.visibilityState==='visible')start();else video.pause();};
+  document.addEventListener('visibilitychange',visibility);
+  return()=>{observer?.disconnect();video.removeEventListener('loadeddata',start);document.removeEventListener('visibilitychange',visibility);};
+ },[src,auto]);
+ return <div><video key={src} ref={ref} className={styles.video} src={src+'#t=0.001'} autoPlay={auto} muted loop controls playsInline preload="auto" aria-label={label} onError={()=>setFailed(true)}/>{failed&&<p className={styles.note} style={{padding:'12px'}}>Não foi possível reproduzir o vídeo neste navegador. <a href={src} target="_blank" rel="noopener noreferrer" style={{textDecoration:'underline'}}>Abrir vídeo</a></p>}</div>;
 }
 export default function MugLanding({initialSlug}:{initialSlug?:string}){
  const [teams,setTeams]=useState<MugTeam[]|null>(null),[error,setError]=useState(false),[name,setName]=useState(''),[selected,setSelected]=useState<ModelNumber|null>(null);
