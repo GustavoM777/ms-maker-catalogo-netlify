@@ -1,23 +1,14 @@
 import {store,validId} from '../../../lib/storage';
 import {isAdmin} from '../../../lib/admin';
-import {initialMugTeams,mugSlug,modelNumbers,normalizeTeam,isPublished,type MugTeam,type MugModel} from '../../../lib/mugs';
+import {mugSlug,modelNumbers,type MugTeam,type MugModel} from '../../../lib/mugs';
+import {readMugTeams,readPublicMugTeams} from '../../../lib/mug-storage';
 export const runtime='nodejs';
 export const dynamic='force-dynamic';
 const response=(data:unknown,status=200)=>Response.json(data,{status,headers:{'Cache-Control':'no-store'}});
-async function readTeams(){
- const db=store('mug-landings');
- const {blobs}=await db.list();
- const teams=new Map(initialMugTeams.map(t=>[t.slug,t]));
- for(const blob of blobs){const t=await db.get(blob.key,{type:'json'}) as Parameters<typeof normalizeTeam>[0]|null;if(t)teams.set(t.slug,normalizeTeam(t));}
- return [...teams.values()];
-}
 export async function GET(request:Request){
  const admin=new URL(request.url).searchParams.get('admin')==='1';
  if(admin&&!isAdmin(request))return response({error:'Senha incorreta.'},401);
- try {const teams=await readTeams();
- if(admin)return response({teams});
- const publicTeams=teams.map(t=>({...t,models:t.models.filter(isPublished)})).filter(t=>t.models.length).map(t=>({...t,...t.models[0]}));
- return response({teams:publicTeams});
+ try {return response({teams:admin?await readMugTeams():await readPublicMugTeams()});
  }catch{return response({error:'Não foi possível carregar as canecas.'},503);}
 }
 export async function POST(request:Request){
