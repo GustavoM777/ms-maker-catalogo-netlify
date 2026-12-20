@@ -53,10 +53,11 @@
 @media(max-width:359px){.offer .icon{display:none}}
 
 .chooser h2{font-size:clamp(20px,4vw,28px);line-height:1.2;letter-spacing:-.03em;margin:10px 0 20px}
-.badges{display:grid;grid-template-columns:repeat(auto-fill,minmax(148px,1fr));gap:16px}
-.badges a{display:flex;flex-direction:column;gap:14px;align-items:center;justify-content:center;padding:22px 8px;background:#fff;color:#102540;border-radius:16px;font-weight:800;text-align:center;overflow-wrap:anywhere;border:2px solid transparent}
-.badges a:hover,.badges a:focus-visible{border-color:var(--gold);background:#fff9ed}
-.badges img,.monogram{width:88px;height:88px;object-fit:contain}
+.intro h1{margin:0}
+.badges{display:flex;flex-wrap:wrap;align-items:center;gap:24px;padding:6px 0 52px}
+.badges a{display:grid;place-items:center;width:150px;aspect-ratio:1;border-radius:12px}
+.badges img,.monogram{display:block;width:100%;height:auto;aspect-ratio:1;object-fit:contain;filter:drop-shadow(0 5px 7px #02081155)}
+.badges a:hover img{filter:drop-shadow(0 0 8px #eac78a66)}
 .monogram{display:grid;place-items:center;background:#102540;color:var(--gold);font-size:26px;clip-path:polygon(8% 5%,92% 5%,88% 70%,50% 100%,12% 70%)}
 .backTeams{display:inline-flex;align-items:center;min-height:48px;margin:12px 0;color:var(--gold);font-weight:700}
-@media(max-width:550px){.badges{grid-template-columns:repeat(3,minmax(0,1fr));gap:9px}.badges a{font-size:13px;gap:10px;padding:16px 4px;border-radius:13px}.badges img,.monogram{width:64px;height:64px}.chooser h2{margin:14px 0 16px}}
+@media(max-width:550px){.badges{gap:20px 5%;padding-bottom:38px}.badges a{width:30%}.badges a:only-child{width:min(40%,150px)}.chooser h2{margin:8px 0 18px}}
