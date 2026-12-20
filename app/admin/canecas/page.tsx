@@ -17,6 +17,12 @@ export default function AdminMugs(){
   setBusy(true);setMessage('Enviando vídeo do Modelo '+id+'…');
   try{const url=await uploadMedia(file.slice(0,file.size,type),pass,'video');updateModel(id,{[field]:url});setMessage('Vídeo enviado. Salve as alterações para publicar.');}catch(e){setMessage((e as Error).message);}finally{setBusy(false);}
  }
+ async function uploadCrest(file:File){
+  if(!['image/png','image/webp','image/jpeg'].includes(file.type)||file.size>5*1024*1024){setMessage('Use PNG, JPG ou WebP de até 5 MB.');return;}
+  setBusy(true);setMessage('Enviando escudo…');
+  try{const crest=await uploadMedia(file,pass,'image');setEditing(t=>t?{...t,crest}:t);setMessage('Escudo enviado. Salve as alterações do time.');}
+  catch(e){setMessage((e as Error).message);}finally{setBusy(false);}
+ }
  async function save(){
   if(!editing)return;setBusy(true);setMessage('');
   try{const t={...editing,slug:editing.slug||mugSlug(editing.name)};if(!t.slug)throw Error('Informe o time.');if(!editing.slug&&teams.some(item=>item.slug===t.slug))throw Error('Este time já existe. Edite o cadastro existente.');
@@ -29,6 +35,8 @@ export default function AdminMugs(){
  <div className="admin-toolbar"><p>Três modelos, com cores, preços e vídeos por time.</p><button className="secondary" disabled={busy} onClick={()=>{setLogged(false);setPass('');setEditing(null);setTeams([]);setMessage('');}}>Sair</button><button className="button navy" disabled={busy||!!editing} onClick={()=>open(blankTeam())}>+ Adicionar time</button></div>
  {editing&&model?<form className="edit-fields" style={{maxWidth:850,margin:'auto'}} onSubmit={e=>{e.preventDefault();save();}}>
  <label>Nome do time<input required maxLength={60} value={editing.name} disabled={busy} onChange={e=>setEditing(t=>t?{...t,name:e.target.value}:t)}/></label><p>Endereço: /canecas/{editing.slug||mugSlug(editing.name)}</p>
+ <label>Escudo do time (PNG, JPG ou WebP até 5 MB)<input type="file" accept="image/png,image/jpeg,image/webp" disabled={busy} onChange={e=>{const file=e.target.files?.[0];e.target.value='';if(file)void uploadCrest(file);}}/></label>
+ {editing.crest&&<div><img src={editing.crest} alt="Escudo cadastrado" width="76" height="76" style={{objectFit:'contain'}}/><button type="button" className="secondary" disabled={busy} onClick={()=>setEditing(t=>t?{...t,crest:''}:t)}>Remover escudo enviado</button></div>}
  <div role="group" aria-label="Modelos do time" style={{display:'grid',gridTemplateColumns:'repeat(3,minmax(0,1fr))',gap:8,marginTop:12}}>
  {editing.models.map(m=><button type="button" key={m.id} aria-pressed={selected===m.id} disabled={busy} onClick={()=>setSelected(m.id)} className={selected===m.id?'button navy':'secondary'} style={{display:'grid',gap:5,textAlign:'left',minWidth:0,padding:'12px 10px',overflowWrap:'anywhere'}}><b>Modelo {m.id}</b><small>{modelColors(m)||'Definir cores'}</small><small>{isPublished(m)?'Publicado':'Rascunho'}</small></button>)}
  </div>
