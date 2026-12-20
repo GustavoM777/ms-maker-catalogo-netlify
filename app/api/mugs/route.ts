@@ -17,6 +17,13 @@ export async function POST(request:Request){
  const t=await request.json() as MugTeam;
  if(typeof t.name!=='string'||!t.name.trim()||t.name.length>60||typeof t.slug!=='string'||t.slug.length>80||!t.slug||mugSlug(t.slug)!==t.slug)return response({error:'Informe um nome e identificador válidos.'},400);
  if(!Array.isArray(t.models)||t.models.length!==3||modelNumbers.some(id=>t.models.filter(m=>m?.id===id).length!==1))return response({error:'Atualize a página e confira os três modelos.'},400);
+ if(t.crest!==undefined && typeof t.crest!=='string')return response({error:'Escudo inválido.'},400);
+ if(t.crest){
+  const id=t.crest.slice(11);
+  if(!t.crest.startsWith('/api/image/')||!validId(id))return response({error:'Envie o escudo pelo painel.'},400);
+  const file=await store('media').get('files/'+id,{type:'json'}) as {type?:string}|null;
+  if(!file?.type?.startsWith('image/'))return response({error:'Escudo não encontrado.'},400);
+ }
  const models:MugModel[]=[];
  for(const id of modelNumbers){
   const m=t.models.find(m=>m.id===id)!;
@@ -33,7 +40,7 @@ export async function POST(request:Request){
   if(m.active&&(!m.regularVideo||!m.personalizedVideo))return fail('Envie os dois vídeos antes de publicar.');
   models.push({id,color1:m.color1.trim(),color2:m.color2.trim(),regularVideo:m.regularVideo,personalizedVideo:m.personalizedVideo,active:m.active,regularPrice:Math.round(m.regularPrice*100)/100,personalizedPrice:Math.round(m.personalizedPrice*100)/100});
  }
- await store('mug-landings').setJSON(t.slug,{slug:t.slug,name:t.name.trim(),models});
+ await store('mug-landings').setJSON(t.slug,{slug:t.slug,name:t.name.trim(),crest:t.crest||"",models});
  return response({ok:true});
  }catch{return response({error:'Não foi possível salvar. Tente novamente.'},500);}
 }
