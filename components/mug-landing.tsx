@@ -1,6 +1,6 @@
 'use client';
-import {useEffect,useRef,useState} from 'react';
-import {modelColors,isMugGif,type MugTeam,type ModelNumber} from '../lib/mugs';
+import {useEffect,useRef,useState,type CSSProperties} from 'react';
+import {modelColors,mugSlug,isMugGif,type MugTeam,type ModelNumber} from '../lib/mugs';
 import styles from './mug-landing.module.css';
 const money=(n:number)=>n.toLocaleString('pt-BR',{style:'currency',currency:'BRL'});
 function Icon({name}:{name:'cup'|'pen'|'arrow'|'chat'}){
@@ -112,16 +112,29 @@ function TeamChooser({teams,light,footer=false,currentSlug}:{teams:MugTeam[];lig
  <nav aria-label="Times disponíveis" className={styles.badges}>{teams.map(t=><a key={t.slug} aria-label={t.name} aria-current={t.slug===currentSlug?'page':undefined} href={'/canecas/'+t.slug+(light?'?leve=1':'')}><TeamBadge team={t}/></a>)}</nav>
  </section>;
 }
+function getTeamTheme(slug?:string,name?:string){
+ if(!slug)return undefined;
+ const keys=[slug,name?mugSlug(name):''];
+ for(const key of keys){
+  if(['flamengo','cr-flamengo','clube-de-regatas-do-flamengo'].includes(key))return 'flamengo';
+  if(['vasco','vasco-da-gama','cr-vasco-da-gama','club-de-regatas-vasco-da-gama'].includes(key))return 'vasco';
+  if(['botafogo','botafogo-fr','botafogo-de-futebol-e-regatas'].includes(key))return 'botafogo';
+  if(['fluminense','fluminense-fc','fluminense-football-club'].includes(key))return 'fluminense';
+ }
+ return 'neutral';
+}
 export default function MugLanding({initialSlug,initialTeams=null,light=false}:{initialSlug?:string;initialTeams?:MugTeam[]|null;light?:boolean}){
  const [teams,setTeams]=useState<MugTeam[]|null>(initialTeams),[error,setError]=useState(false),[name,setName]=useState(''),[selected,setSelected]=useState<ModelNumber|null>(null);
  useEffect(()=>{if(initialTeams!==null)return;let active=true;fetch('/api/mugs',{cache:'no-store'}).then(r=>{if(!r.ok)throw Error();return r.json() as Promise<{teams:MugTeam[]}>;}).then(d=>{if(active){if(!Array.isArray(d.teams))throw Error();setTeams(d.teams.filter(t=>Array.isArray(t.models)));}}).catch(()=>{if(active)setError(true);});return()=>{active=false;};},[initialTeams]);
  const current=teams?.find(t=>t.slug===initialSlug);
+ const teamTheme=getTeamTheme(initialSlug,current?.name);
+ const themeStyle=teamTheme&&teamTheme!=='neutral'?{'--team-image':`url("/team-crowds/${teamTheme}.webp")`} as CSSProperties:undefined;
  const model=current?.models?.find(m=>m.id===selected)??current?.models?.[0];
  const colors=model?modelColors(model):'';
  const whatsapp=(personalized:boolean)=>'https://wa.me/5527988643733?text='+encodeURIComponent('Olá! Vim pela página de canecas da MS Maker3D. Quero a caneca do '+current?.name+' — Modelo '+model?.id+(colors?' ('+colors+')':'')+' '+(personalized?'com nome personalizado: '+name.trim():'sem nome personalizado')+' por '+money(personalized?(model?.personalizedPrice??90):(model?.regularPrice??80))+'. Podemos combinar o pedido?');
- return <main className={styles.page}><header className={styles.header}><a className={styles.brand} href="/">MS MAKER<span>3D</span></a><a href="/">Ver catálogo <Icon name="arrow"/></a></header>
+ return <main className={styles.page} data-team={teamTheme} style={themeStyle}><header className={styles.header}><a className={styles.brand} href="/">MS MAKER<span>3D</span></a><a href="/">Ver catálogo <Icon name="arrow"/></a></header>
  <div className={styles.container}>{initialSlug?<a className={styles.backTeams} href={!error&&teams?.length?'#escolher-time':light?'/canecas?leve=1':'/canecas'}>← Escolher outro time</a>:<section className={styles.intro}><h1>Seu time.<br/><span>Sua paixão.</span></h1></section>}
- {error?<p role="alert" className={styles.status}>Não foi possível carregar as canecas. Tente novamente mais tarde.</p>:!teams?<p className={styles.status} role="status">Carregando coleção…</p> :!initialSlug&&teams.length>0?<TeamChooser teams={teams} light={light}/>:!current||!model?<p className={styles.status}>{initialSlug?'Este time ainda não está disponível.':'Em breve, novas canecas da MS Maker3D.'} {initialSlug&&<a href="/canecas">Ver todos os times</a>}</p>:<section className={styles.productSection}><h2>Canecas do {current.name}</h2><div aria-label="Escolha o modelo" className={styles.models}>{current.models.map(m=><button type="button" key={m.id} aria-pressed={m.id===model.id} onClick={()=>{setSelected(m.id);setName('');}}><b>Modelo {m.id}</b>{modelColors(m)&&<span>{modelColors(m)}</span>}</button>)}</div><h3 className={styles.modelHeading}>Modelo {model.id}{colors?' — '+colors:''}</h3>
+ {error?<p role="alert" className={styles.status}>Não foi possível carregar as canecas. Tente novamente mais tarde.</p>:!teams?<p className={styles.status} role="status">Carregando coleção…</p> :!initialSlug&&teams.length>0?<TeamChooser teams={teams} light={light}/>:!current||!model?<p className={styles.status}>{initialSlug?'Este time ainda não está disponível.':'Em breve, novas canecas da MS Maker3D.'} {initialSlug&&<a href="/canecas">Ver todos os times</a>}</p>:<section className={styles.productSection}><h2 className={styles.teamHeading}><span className={styles.headingBadge}><TeamBadge key={current.slug+current.crest} team={current}/></span>Canecas do {current.name}</h2><div aria-label="Escolha o modelo" className={styles.models}>{current.models.map(m=><button type="button" key={m.id} aria-pressed={m.id===model.id} onClick={()=>{setSelected(m.id);setName('');}}><b>Modelo {m.id}</b>{modelColors(m)&&<span>{modelColors(m)}</span>}</button>)}</div><h3 className={styles.modelHeading}>Modelo {model.id}{colors?' — '+colors:''}</h3>
  <article className={[styles.product,styles.traditional].join(' ')}><header className={styles.offer}><h3><Icon name="cup"/>Sem o seu nome</h3></header>{model.regularVideo?<ProductMedia key={model.regularVideo} src={model.regularVideo} light={light} label={'Caneca sem nome do '+current.name}/>:<PendingVideo team={current}/>}<div className={styles.copy}><strong>{money(model.regularPrice)}</strong><a className={styles.buy} href={whatsapp(false)} target="_blank" rel="noopener noreferrer"><Icon name="chat"/>Quero minha caneca</a></div></article>
  <article className={styles.product}><header className={styles.offer}><h3><Icon name="pen"/>Com o seu nome</h3></header>{model.personalizedVideo?<ProductMedia key={model.personalizedVideo} src={model.personalizedVideo} light={light} label={'Caneca com nome do '+current.name}/>:<PendingVideo team={current}/>}<div className={styles.copy}><strong>{money(model.personalizedPrice)}</strong><form onSubmit={e=>{e.preventDefault();if(name.trim())window.open(whatsapp(true),'_blank','noopener,noreferrer');}}><label htmlFor="mug-name">Qual nome você deseja?</label><input id="mug-name" required maxLength={30} placeholder="Ex.: Gabriel" value={name} onChange={e=>setName(e.target.value)}/><button disabled={!name.trim()} className={styles.buy} type="submit"><Icon name="chat"/>Personalizar e pedir</button></form></div></article>
  <p className={styles.note}>Disponibilidade, pagamento e entrega combinados pelo WhatsApp.</p></section>}

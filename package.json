@@ -10,7 +10,7 @@
     "build": "next build",
     "start": "next start",
     "check": "tsc --noEmit",
-    "prebuild": "node scripts/prepare-video-engine.mjs"
+    "prebuild": "node scripts/prepare-video-engine.mjs && node scripts/prepare-team-assets.mjs"
   },
   "dependencies": {
     "@base-ui/react": "^1.7.0",
