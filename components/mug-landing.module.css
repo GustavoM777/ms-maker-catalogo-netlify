@@ -112,3 +112,12 @@
 .page[data-team] .badges a:hover img{filter:drop-shadow(0 0 8px var(--team-focus))}
 .page[data-team] .monogram{background:var(--team-model);color:var(--team-highlight)}
 @media(max-width:650px){.page[data-team] .teamHeading{gap:9px;margin:6px 0 14px}.headingBadge{width:40px;height:40px}.page[data-team] .product::before{background-size:auto 100%;background-position:center;opacity:.19}}
+
+/* Neutral team chooser */
+.page:not([data-team]){background:#101010;color:#fff;--gold:#fff}
+.page:not([data-team]) :is(.header,.footer,.status){color:#dcdcdc;border-color:#505050}
+.page:not([data-team]) .brand span{color:#fff}
+.page:not([data-team]) .monogram{background:#242424}
+.page:not([data-team]) :focus-visible{outline-color:#bfbfbf}
+.page:not([data-team]) .badges img{filter:drop-shadow(0 5px 7px #0005)}
+.page:not([data-team]) .badges a:hover img{filter:drop-shadow(0 0 8px #ffffff66)}
