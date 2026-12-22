@@ -121,3 +121,26 @@
 .page:not([data-team]) :focus-visible{outline-color:#bfbfbf}
 .page:not([data-team]) .badges img{filter:drop-shadow(0 5px 7px #0005)}
 .page:not([data-team]) .badges a:hover img{filter:drop-shadow(0 0 8px #ffffff66)}
+
+/* Guidance appears in both the landing and the footer team chooser. */
+.tapPrompt{display:flex;align-items:flex-start;gap:11px;max-width:650px}
+.tapIcon{display:block;width:26px;height:26px;flex:0 0 26px;color:var(--gold);margin-top:1px}
+.clickVerb{display:none}
+.badges a{cursor:pointer;-webkit-tap-highlight-color:transparent}
+@media (hover:hover) and (pointer:fine){
+ .tapVerb{display:none}
+ .clickVerb{display:inline}
+}
+@media (prefers-reduced-motion:no-preference){
+ .badges a>img,.badges a>.monogram{transition:transform .18s ease}
+ .badges a:active>img,.badges a:active>.monogram{transform:scale(.97)}
+ .badges a:focus-visible>img,.badges a:focus-visible>.monogram{transform:scale(1.035)}
+ .chooser[data-animate=true] .tapIcon,.footerChooser[data-animate=true] .tapIcon{animation:tapHint 1.1s ease-in-out 2}
+ .chooser[data-animate=true] .badges a>img,.chooser[data-animate=true] .badges a>.monogram,.footerChooser[data-animate=true] .badges a>img,.footerChooser[data-animate=true] .badges a>.monogram{animation:badgeHint .72s ease-in-out var(--tap-delay,0s) 1}
+ @media (hover:hover) and (pointer:fine){
+  .badges a:hover>img,.badges a:hover>.monogram{transform:scale(1.035)}
+ }
+}
+@keyframes tapHint{0%,100%{transform:translateY(0)}45%{transform:translateY(3px) scale(.94)}}
+@keyframes badgeHint{0%,100%{transform:scale(1)}50%{transform:scale(1.055)}}
+@media (max-width:550px){.tapPrompt{gap:9px}.tapIcon{width:23px;height:23px;flex-basis:23px}}
