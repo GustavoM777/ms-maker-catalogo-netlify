@@ -144,3 +144,8 @@
 @keyframes tapHint{0%,100%{transform:translateY(0)}45%{transform:translateY(3px) scale(.94)}}
 @keyframes badgeHint{0%,100%{transform:scale(1)}50%{transform:scale(1.055)}}
 @media (max-width:550px){.tapPrompt{gap:9px}.tapIcon{width:23px;height:23px;flex-basis:23px}}
+
+.mediaFrame{position:relative;min-width:0}
+.capacityTitle{color:var(--team-highlight);display:inline-block;font-weight:900}
+.capacityBadge{position:absolute;top:10px;right:10px;display:inline-flex;align-items:center;gap:5px;pointer-events:none;z-index:1;background:rgba(12,12,14,.82);color:#fff;border:1px solid var(--team-highlight);border-radius:999px;padding:6px 11px;font-size:16px;font-weight:800;line-height:1.2;box-shadow:0 2px 6px #0003}
+.capacityBadge .icon{width:17px;height:17px}

@@ -38,7 +38,9 @@ export async function POST(request:Request){
    const manifest=await store('media').get('files/'+url.slice(11),{type:'json'}) as {type?:string}|null;
    if(gif?manifest?.type!=='image/gif':!manifest?.type?.startsWith('video/'))return fail('Vídeo ou GIF não encontrado. Envie novamente.');
   }
-  models.push({id,color1:m.color1.trim(),color2:m.color2.trim(),regularVideo:m.regularVideo,personalizedVideo:m.personalizedVideo,active:m.active,regularPrice:Math.round(m.regularPrice*100)/100,personalizedPrice:Math.round(m.personalizedPrice*100)/100});
+  const capacityMl=m.capacityMl===undefined?500:m.capacityMl;
+  if(!Number.isInteger(capacityMl)||capacityMl<1||capacityMl>9999)return fail('Informe uma capacidade inteira entre 1 e 9999 mL.');
+  models.push({id,capacityMl,color1:m.color1.trim(),color2:m.color2.trim(),regularVideo:m.regularVideo,personalizedVideo:m.personalizedVideo,active:m.active,regularPrice:Math.round(m.regularPrice*100)/100,personalizedPrice:Math.round(m.personalizedPrice*100)/100});
  }
  await store('mug-landings').setJSON(t.slug,{slug:t.slug,name:t.name.trim(),crest:t.crest||"",models});
  return response({ok:true});
