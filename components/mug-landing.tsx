@@ -106,10 +106,29 @@ function PendingVideo({team}:{team:MugTeam}){
  return <div className={styles.pendingVideo}><div aria-hidden="true" className={styles.watermark}><TeamBadge key={team.slug+team.crest} team={team}/></div><p>Vídeo disponível em breve</p></div>;
 }
 function TeamChooser({teams,light,footer=false,currentSlug}:{teams:MugTeam[];light:boolean;footer?:boolean;currentSlug?:string}){
- return <section id={footer?'escolher-time':undefined} className={footer?styles.footerChooser:styles.chooser}>
+ const promptRef=useRef<HTMLHeadingElement>(null);
+ const [visible,setVisible]=useState(false);
+ useEffect(()=>{
+  const target=promptRef.current;
+  if(!target||typeof IntersectionObserver==='undefined')return;
+  const observer=new IntersectionObserver(([entry])=>{
+   if(entry.isIntersecting){setVisible(true);observer.disconnect();}
+  },{threshold:0.35});
+  observer.observe(target);
+  return ()=>observer.disconnect();
+ },[]);
+ const Prompt=footer?'h3':'h2';
+ const step=Math.min(0.42,3.3/Math.max(1,teams.length-1));
+ return <section id={footer?'escolher-time':undefined} className={footer?styles.footerChooser:styles.chooser} data-animate={visible?'true':undefined}>
  {footer&&<h2 className={styles.footerTitle}>Seu time.<br/><span>Sua paixão.</span></h2>}
- {footer?<h3 className={styles.footerPrompt}>Escolha o seu time de preferência</h3>:<h2>Escolha o seu time de preferência</h2>}
- <nav aria-label="Times disponíveis" className={styles.badges}>{teams.map(t=><a key={t.slug} aria-label={t.name} aria-current={t.slug===currentSlug?'page':undefined} href={'/canecas/'+t.slug+(light?'?leve=1':'')}><TeamBadge team={t}/></a>)}</nav>
+ <Prompt ref={promptRef} className={footer?styles.footerPrompt+' '+styles.tapPrompt:styles.tapPrompt}>
+  <svg className={styles.tapIcon} aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.65" strokeLinecap="round" strokeLinejoin="round">
+   <path d="M9 11V5a1.6 1.6 0 0 1 3.2 0v6l1.7-.7a1.6 1.6 0 0 1 2.2 1.5 1.6 1.6 0 0 1 2.8 1.1 1.6 1.6 0 0 1 2.1 1.5v2.1c0 3.4-2 5.5-5.5 5.5h-1.2c-2.2 0-3.8-1-5-2.7l-3.1-4.5a1.6 1.6 0 0 1 2.5-2l1.3 1.5"/>
+   <path d="M5 4 3 2M5 8H2m15-4 2-2"/>
+  </svg>
+  <span><span className={styles.tapVerb}>Toque</span><span className={styles.clickVerb}>Clique</span> no escudo do seu time para ver as canecas.</span>
+ </Prompt>
+ <nav aria-label="Times disponíveis" className={styles.badges}>{teams.map((t,index)=><a key={t.slug} aria-label={t.name} aria-current={t.slug===currentSlug?'page':undefined} href={'/canecas/'+t.slug+(light?'?leve=1':'')} style={{'--tap-delay':(index*step).toFixed(2)+'s'} as CSSProperties}><TeamBadge team={t}/></a>)}</nav>
  </section>;
 }
 function getTeamTheme(slug?:string,name?:string){
