@@ -1,6 +1,6 @@
 'use client';
 import {useEffect,useRef,useState,type CSSProperties} from 'react';
-import {modelColors,mugSlug,isMugGif,type MugTeam,type ModelNumber} from '../lib/mugs';
+import {modelColors,mugSlug,isMugGif,type MugTeam,type MugModel,type ModelNumber} from '../lib/mugs';
 import styles from './mug-landing.module.css';
 const money=(n:number)=>n.toLocaleString('pt-BR',{style:'currency',currency:'BRL'});
 function Icon({name}:{name:'cup'|'pen'|'arrow'|'chat'}){
@@ -142,20 +142,52 @@ function getTeamTheme(slug?:string,name?:string){
  }
  return 'neutral';
 }
+function ModelSection({model,team:current,light}:{model:MugModel;team:MugTeam;light:boolean}){
+ const [name,setName]=useState('');
+ const colors=modelColors(model);
+ const nameId='mug-name-'+model.id;
+ const whatsapp=(personalized:boolean)=>'https://wa.me/5527988643733?text='+encodeURIComponent('Olá! Vim pela página de canecas da MS Maker3D. Quero a caneca do '+current.name+' — Modelo '+model.id+(colors?' ('+colors+')':'')+' '+(personalized?'com nome personalizado: '+name.trim():'sem nome personalizado')+' por '+money(personalized?model.personalizedPrice:model.regularPrice)+'. Podemos combinar o pedido?');
+ return <section id={'modelo-'+model.id} aria-labelledby={'titulo-modelo-'+model.id} style={{scrollMarginTop:20,marginBottom:36}}>
+ <h3 id={'titulo-modelo-'+model.id} tabIndex={-1} className={styles.modelHeading}>Modelo {model.id}{colors?' — '+colors:''}</h3>
+ <article className={[styles.product,styles.traditional].join(' ')}><header className={styles.offer}><h3><Icon name="cup"/>Sem o seu nome</h3></header>{model.regularVideo?<ProductMedia key={model.regularVideo} src={model.regularVideo} light={light} label={'Caneca sem nome do '+current.name+' — Modelo '+model.id}/>:<PendingVideo team={current}/>}<div className={styles.copy}><strong>{money(model.regularPrice)}</strong><a className={styles.buy} href={whatsapp(false)} target="_blank" rel="noopener noreferrer"><Icon name="chat"/>Quero minha caneca</a></div></article>
+ <article className={styles.product}><header className={styles.offer}><h3><Icon name="pen"/>Com o seu nome</h3></header>{model.personalizedVideo?<ProductMedia key={model.personalizedVideo} src={model.personalizedVideo} light={light} label={'Caneca com nome do '+current.name+' — Modelo '+model.id}/>:<PendingVideo team={current}/>}<div className={styles.copy}><strong>{money(model.personalizedPrice)}</strong><form onSubmit={e=>{e.preventDefault();if(name.trim())window.open(whatsapp(true),'_blank','noopener,noreferrer');}}><label htmlFor={nameId}>Qual nome você deseja?</label><input id={nameId} required maxLength={30} placeholder="Ex.: Gabriel" value={name} onChange={e=>setName(e.target.value)}/><button disabled={!name.trim()} className={styles.buy} type="submit"><Icon name="chat"/>Personalizar e pedir</button></form></div></article>
+ </section>;
+}
 export default function MugLanding({initialSlug,initialTeams=null,light=false}:{initialSlug?:string;initialTeams?:MugTeam[]|null;light?:boolean}){
- const [teams,setTeams]=useState<MugTeam[]|null>(initialTeams),[error,setError]=useState(false),[name,setName]=useState(''),[selected,setSelected]=useState<ModelNumber|null>(null);
+ const [teams,setTeams]=useState<MugTeam[]|null>(initialTeams),[error,setError]=useState(false),[selected,setSelected]=useState<ModelNumber|null>(null);
  useEffect(()=>{if(initialTeams!==null)return;let active=true;fetch('/api/mugs',{cache:'no-store'}).then(r=>{if(!r.ok)throw Error();return r.json() as Promise<{teams:MugTeam[]}>;}).then(d=>{if(active){if(!Array.isArray(d.teams))throw Error();setTeams(d.teams.filter(t=>Array.isArray(t.models)));}}).catch(()=>{if(active)setError(true);});return()=>{active=false;};},[initialTeams]);
  const current=teams?.find(t=>t.slug===initialSlug);
  const teamTheme=getTeamTheme(initialSlug,current?.name);
  const themeStyle=teamTheme&&teamTheme!=='neutral'?{'--team-image':`url("/team-crowds/${teamTheme}.webp")`} as CSSProperties:undefined;
- const model=current?.models?.find(m=>m.id===selected)??current?.models?.[0];
- const colors=model?modelColors(model):'';
- const whatsapp=(personalized:boolean)=>'https://wa.me/5527988643733?text='+encodeURIComponent('Olá! Vim pela página de canecas da MS Maker3D. Quero a caneca do '+current?.name+' — Modelo '+model?.id+(colors?' ('+colors+')':'')+' '+(personalized?'com nome personalizado: '+name.trim():'sem nome personalizado')+' por '+money(personalized?(model?.personalizedPrice??90):(model?.regularPrice??80))+'. Podemos combinar o pedido?');
+ const models=current?.models;
+ useEffect(()=>{
+  if(!models?.length)return;
+  const sync=()=>{
+   let active=models[0].id;
+   const threshold=Math.max(24,window.innerHeight*.25);
+   for(const m of models){
+    const el=document.getElementById('modelo-'+m.id);
+    if(el&&el.getBoundingClientRect().top<=threshold)active=m.id;
+   }
+   setSelected(active);
+  };
+  sync();
+  window.addEventListener('scroll',sync,{passive:true});
+  window.addEventListener('resize',sync);
+  return()=>{window.removeEventListener('scroll',sync);window.removeEventListener('resize',sync);};
+ },[models]);
+ const goToModel=(id:ModelNumber)=>{
+  const heading=document.getElementById('titulo-modelo-'+id);
+  const section=document.getElementById('modelo-'+id);
+  if(!section)return;
+  setSelected(id);
+  heading?.focus({preventScroll:true});
+  section.scrollIntoView({behavior:window.matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth',block:'start'});
+ };
  return <main className={styles.page} data-team={teamTheme} style={themeStyle}><header className={styles.header}><a className={styles.brand} href="/">MS MAKER<span>3D</span></a><a href="/">Ver catálogo <Icon name="arrow"/></a></header>
  <div className={styles.container}>{initialSlug?<a className={styles.backTeams} href={light?'/canecas?leve=1':'/canecas'}>← Escolher outro time</a>:<section className={styles.intro}><h1>Seu time.<br/><span>Sua paixão.</span></h1></section>}
- {error?<p role="alert" className={styles.status}>Não foi possível carregar as canecas. Tente novamente mais tarde.</p>:!teams?<p className={styles.status} role="status">Carregando coleção…</p> :!initialSlug&&teams.length>0?<TeamChooser teams={teams} light={light}/>:!current||!model?<p className={styles.status}>{initialSlug?'Este time ainda não está disponível.':'Em breve, novas canecas da MS Maker3D.'} {initialSlug&&<a href="/canecas">Ver todos os times</a>}</p>:<section className={styles.productSection}><h2 className={styles.teamHeading}><span className={styles.headingBadge}><TeamBadge key={current.slug+current.crest} team={current}/></span>Canecas do {current.name}</h2><div aria-label="Escolha o modelo" className={styles.models}>{current.models.map(m=><button type="button" key={m.id} aria-pressed={m.id===model.id} onClick={()=>{setSelected(m.id);setName('');}}><b>Modelo {m.id}</b>{modelColors(m)&&<span>{modelColors(m)}</span>}</button>)}</div><h3 className={styles.modelHeading}>Modelo {model.id}{colors?' — '+colors:''}</h3>
- <article className={[styles.product,styles.traditional].join(' ')}><header className={styles.offer}><h3><Icon name="cup"/>Sem o seu nome</h3></header>{model.regularVideo?<ProductMedia key={model.regularVideo} src={model.regularVideo} light={light} label={'Caneca sem nome do '+current.name}/>:<PendingVideo team={current}/>}<div className={styles.copy}><strong>{money(model.regularPrice)}</strong><a className={styles.buy} href={whatsapp(false)} target="_blank" rel="noopener noreferrer"><Icon name="chat"/>Quero minha caneca</a></div></article>
- <article className={styles.product}><header className={styles.offer}><h3><Icon name="pen"/>Com o seu nome</h3></header>{model.personalizedVideo?<ProductMedia key={model.personalizedVideo} src={model.personalizedVideo} light={light} label={'Caneca com nome do '+current.name}/>:<PendingVideo team={current}/>}<div className={styles.copy}><strong>{money(model.personalizedPrice)}</strong><form onSubmit={e=>{e.preventDefault();if(name.trim())window.open(whatsapp(true),'_blank','noopener,noreferrer');}}><label htmlFor="mug-name">Qual nome você deseja?</label><input id="mug-name" required maxLength={30} placeholder="Ex.: Gabriel" value={name} onChange={e=>setName(e.target.value)}/><button disabled={!name.trim()} className={styles.buy} type="submit"><Icon name="chat"/>Personalizar e pedir</button></form></div></article>
+ {error?<p role="alert" className={styles.status}>Não foi possível carregar as canecas. Tente novamente mais tarde.</p>:!teams?<p className={styles.status} role="status">Carregando coleção…</p> :!initialSlug&&teams.length>0?<TeamChooser teams={teams} light={light}/>:!current||!models?.length?<p className={styles.status}>{initialSlug?'Este time ainda não está disponível.':'Em breve, novas canecas da MS Maker3D.'} {initialSlug&&<a href="/canecas">Ver todos os times</a>}</p>:<section className={styles.productSection}><h2 className={styles.teamHeading}><span className={styles.headingBadge}><TeamBadge key={current.slug+current.crest} team={current}/></span>Canecas do {current.name}</h2><nav aria-label="Escolha o modelo" className={styles.models}>{models.map(m=><button type="button" key={m.id} aria-controls={'modelo-'+m.id} aria-pressed={m.id===(selected??models[0].id)} onClick={()=>goToModel(m.id)}><b>Modelo {m.id}</b>{modelColors(m)&&<span>{modelColors(m)}</span>}</button>)}</nav>
+ {models.map(model=><ModelSection key={current.slug+'-'+model.id} model={model} team={current} light={light}/>)}
  <p className={styles.note}>Disponibilidade, pagamento e entrega combinados pelo WhatsApp.</p></section>}
  {initialSlug&&<section className={styles.about}><h2>MS Maker3D</h2><p>Criamos presentes e peças personalizadas para transformar paixões e momentos especiais em lembranças únicas.</p></section>}
  {initialSlug&&!error&&!!teams?.length&&<TeamChooser teams={teams} light={light} footer currentSlug={initialSlug}/>}
