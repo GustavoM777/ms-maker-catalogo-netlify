@@ -154,3 +154,11 @@
 .page[data-team=corinthians]{--team-bg:#101012;--team-glow:#382a2d;--team-card:#faf8f8;--team-border:#594448;--team-card-border:#d8c8cb;--team-ink:#161416;--team-muted:#e8dfe1;--team-highlight:#ffffff;--team-detail:#a31629;--team-price:#a31629;--team-button:#171719;--team-hover:#451822;--team-model:#252326;--team-selected:#ffffff;--team-selected-text:#121214;--team-focus:#ffffff}
 .page[data-team=cruzeiro]{--team-bg:#06132e;--team-glow:#123e91;--team-card:#f3f7ff;--team-border:#32589a;--team-card-border:#b7cbeb;--team-ink:#081f48;--team-muted:#d3e3ff;--team-highlight:#9fcaff;--team-detail:#174eaa;--team-price:#0941a7;--team-button:#103f9e;--team-hover:#092c77;--team-model:#102852;--team-selected:#174fb3;--team-selected-text:#ffffff;--team-focus:#9fcaff}
 .page[data-team=palmeiras]{--team-bg:#051c14;--team-glow:#10553a;--team-card:#f3faf6;--team-border:#31644f;--team-card-border:#b5d7c6;--team-ink:#092d20;--team-muted:#d5ebdf;--team-highlight:#99e4bb;--team-detail:#11653c;--team-price:#086338;--team-button:#075d37;--team-hover:#034629;--team-model:#103527;--team-selected:#0a7044;--team-selected-text:#ffffff;--team-focus:#99e4bb}
+
+.intro{max-width:none;display:grid;grid-template-columns:max-content minmax(0,1fr);align-items:center;column-gap:clamp(10px,3vw,32px)}
+.intro h1{white-space:nowrap}
+.introMugs{display:block;height:auto;width:100%;max-width:360px;justify-self:center;object-fit:contain;filter:drop-shadow(0 5px 6px #0006)}
+@media(max-width:650px){
+ .intro h1{font-size:min(10vw,52px)}
+ .introMugs{max-height:30vw}
+}
