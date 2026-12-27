@@ -1,6 +1,6 @@
 import {store,validId} from '../../../lib/storage';
 import {isAdmin} from '../../../lib/admin';
-import {mugSlug,modelNumbers,isMugGif,type MugTeam,type MugModel} from '../../../lib/mugs';
+import {mugSlug,modelNumbers,isMugGif,mugPriceRevision,type MugTeam,type MugModel} from '../../../lib/mugs';
 import {readMugTeams,readPublicMugTeams} from '../../../lib/mug-storage';
 export const runtime='nodejs';
 export const dynamic='force-dynamic';
@@ -42,7 +42,7 @@ export async function POST(request:Request){
   if(!Number.isInteger(capacityMl)||capacityMl<1||capacityMl>9999)return fail('Informe uma capacidade inteira entre 1 e 9999 mL.');
   models.push({id,capacityMl,color1:m.color1.trim(),color2:m.color2.trim(),regularVideo:m.regularVideo,personalizedVideo:m.personalizedVideo,active:m.active,regularPrice:Math.round(m.regularPrice*100)/100,personalizedPrice:Math.round(m.personalizedPrice*100)/100});
  }
- await store('mug-landings').setJSON(t.slug,{slug:t.slug,name:t.name.trim(),crest:t.crest||"",models});
+ await store('mug-landings').setJSON(t.slug,{slug:t.slug,name:t.name.trim(),crest:t.crest||"",models,priceRevision:mugPriceRevision});
  return response({ok:true});
  }catch{return response({error:'Não foi possível salvar. Tente novamente.'},500);}
 }

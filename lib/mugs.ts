@@ -1,4 +1,7 @@
-export const mugPrices={regular:80,personalized:90};
+export const mugPrices={regular:100,personalized:110};
+export const mugPriceRevision=2;
+// Legacy saved prices retain their custom values except for the former defaults.
+function currentPrice(value:number|undefined,oldDefault:number,newDefault:number,revision:number|undefined){return value===undefined||(revision!==mugPriceRevision&&value===oldDefault)?newDefault:value;}
 export const modelNumbers=[1,2,3] as const;
 export type ModelNumber=typeof modelNumbers[number];
 export type MugModel={id:ModelNumber;capacityMl?:number;color1:string;color2:string;regularVideo:string;personalizedVideo:string;active:boolean;regularPrice:number;personalizedPrice:number};
@@ -11,12 +14,12 @@ export function modelColors(m:MugModel){return [m.color1,m.color2].map(s=>s.trim
 // The existing media fields also accept GIF URLs, keeping older video records compatible.
 export function isMugGif(url:string){return url.startsWith('/api/image/');}
 export function isPublished(m:MugModel){return m.active;}
-type StoredTeam={crest?:string;slug:string;name:string;models?:Partial<MugModel>[]} & Partial<Omit<MugModel,'id'>>;
+type StoredTeam={priceRevision?:number;crest?:string;slug:string;name:string;models?:Partial<MugModel>[]} & Partial<Omit<MugModel,'id'>>;
 export function normalizeTeam(t:StoredTeam):MugTeam{
  const models=modelNumbers.map(id=>{
   const stored=Array.isArray(t.models)?t.models.find(m=>m.id===id):(id===1?t:undefined);
   const fallback=blankModel(id);
-  return {...fallback,id,capacityMl:stored?.capacityMl??500,color1:stored?.color1??'',color2:stored?.color2??'',regularVideo:stored?.regularVideo??'',personalizedVideo:stored?.personalizedVideo??'',regularPrice:stored?.regularPrice??fallback.regularPrice,personalizedPrice:stored?.personalizedPrice??fallback.personalizedPrice,active:stored?.active===true};
+  return {...fallback,id,capacityMl:stored?.capacityMl??500,color1:stored?.color1??'',color2:stored?.color2??'',regularVideo:stored?.regularVideo??'',personalizedVideo:stored?.personalizedVideo??'',regularPrice:currentPrice(stored?.regularPrice,80,fallback.regularPrice,t.priceRevision),personalizedPrice:currentPrice(stored?.personalizedPrice,90,fallback.personalizedPrice,t.priceRevision),active:stored?.active===true};
  });
  return {slug:t.slug,name:t.name,crest:t.crest,models};
 }
